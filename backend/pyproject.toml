@@ -1,0 +1,10 @@
+[project]
+name = "useitup-backend"
+version = "0.1.0"
+description = "UseItUp API: food inventory, Eat First priority engine and impact analytics"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q"
