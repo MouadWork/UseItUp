@@ -52,9 +52,11 @@ interface InputFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   hint?: ReactNode;
   error?: string | null;
   leading?: ReactNode;
+  /** Interactive element on the right (e.g. show-password button). */
+  trailing?: ReactNode;
 }
 
-export function InputField({ label, hint, error, required, className, leading, ...rest }: InputFieldProps) {
+export function InputField({ label, hint, error, required, className, leading, trailing, ...rest }: InputFieldProps) {
   return (
     <FieldShell label={label} hint={hint} error={error} required={required} className={className}>
       {({ id, describedBy }) => (
@@ -69,9 +71,10 @@ export function InputField({ label, hint, error, required, className, leading, .
             required={required}
             aria-invalid={error ? true : undefined}
             aria-describedby={describedBy}
-            className={cn(control, "h-11", leading ? "pl-10" : undefined, error && invalid)}
+            className={cn(control, "h-11", leading ? "pl-10" : undefined, trailing ? "pr-11" : undefined, error && invalid)}
             {...rest}
           />
+          {trailing && <span className="absolute inset-y-0 right-1.5 flex items-center">{trailing}</span>}
         </div>
       )}
     </FieldShell>

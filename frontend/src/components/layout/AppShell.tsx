@@ -1,8 +1,12 @@
-import { Bell, ChartColumn, House, Plus, Refrigerator, UserRound, type LucideIcon } from "lucide-react";
+import { Bell, ChartColumn, House, LogOut, Plus, Refrigerator, UserRound, type LucideIcon } from "lucide-react";
+import { useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 
+import { useAuth } from "../../auth/AuthProvider";
 import { cn } from "../../lib/cn";
+import { initials } from "../../lib/format";
 import { Logo } from "../Logo";
+import { useToast } from "../ui/Toast";
 
 interface NavItem {
   to: string;
@@ -29,8 +33,6 @@ const MOBILE_NAV: NavItem[] = [
 interface AppShellProps {
   /** Unread reminders (wired to the API in M4). */
   unreadCount?: number;
-  /** Signed-in user's display name (wired in M2). */
-  userLabel?: string;
 }
 
 function CountBadge({ count, className }: { count: number; className?: string }) {
@@ -48,8 +50,24 @@ function CountBadge({ count, className }: { count: number; className?: string })
   );
 }
 
-export function AppShell({ unreadCount = 0, userLabel }: AppShellProps) {
+export function AppShell({ unreadCount = 0 }: AppShellProps) {
   const location = useLocation();
+  const { profile, user, signOut } = useAuth();
+  const toast = useToast();
+  const [signingOut, setSigningOut] = useState(false);
+  const name = profile?.display_name || user?.displayName || null;
+  const email = profile?.email ?? user?.email ?? null;
+  const userLabel = initials(name, email);
+
+  async function handleSignOut() {
+    setSigningOut(true);
+    try {
+      await signOut(); // ProtectedRoute then redirects to /login
+    } catch {
+      toast.error("Couldn't sign out. Please try again.");
+      setSigningOut(false);
+    }
+  }
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[17rem_1fr]">
@@ -85,9 +103,24 @@ export function AppShell({ unreadCount = 0, userLabel }: AppShellProps) {
             </NavLink>
           ))}
         </nav>
-        <div className="mt-auto rounded-2xl bg-brand-50 p-4 text-sm text-brand-900 ring-1 ring-brand-100">
-          <p className="font-semibold">Don't waste it.</p>
-          <p className="text-brand-800/80">Use it before it's gone.</p>
+        <div className="mt-auto flex items-center gap-3 rounded-2xl bg-white p-3 ring-1 ring-line">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-600 text-sm font-bold text-white">
+            {userLabel}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold">{name || "Your account"}</p>
+            <p className="truncate text-xs text-muted">{email}</p>
+          </div>
+          <button
+            type="button"
+            onClick={handleSignOut}
+            disabled={signingOut}
+            className="rounded-lg p-2 text-muted transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
+            aria-label="Sign out"
+            title="Sign out"
+          >
+            <LogOut className="size-4" aria-hidden />
+          </button>
         </div>
       </aside>
 
@@ -105,7 +138,7 @@ export function AppShell({ unreadCount = 0, userLabel }: AppShellProps) {
               )
             }
           >
-            {userLabel ? userLabel : <UserRound className="size-5" aria-hidden />}
+            {userLabel !== "?" ? userLabel : <UserRound className="size-5" aria-hidden />}
           </NavLink>
         </header>
 
