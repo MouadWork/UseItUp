@@ -1,18 +1,21 @@
-import { Bell, ChartColumn, House, PackagePlus, PencilLine, Refrigerator, UserRound } from "lucide-react";
+import { Bell, ChartColumn, House, PackagePlus, PencilLine, Refrigerator } from "lucide-react";
 import { createBrowserRouter, type RouteObject } from "react-router";
 import { RouterProvider } from "react-router/dom";
 
+import { AuthProvider } from "./auth/AuthProvider";
+import { ProtectedRoute, PublicOnlyRoute } from "./auth/RouteGuards";
 import { AppShell } from "./components/layout/AppShell";
 import { ToastProvider } from "./components/ui/Toast";
-import { AuthPlaceholderPage } from "./pages/AuthPlaceholder";
 import { DesignPreviewPage } from "./pages/DesignPreviewPage";
+import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { PlaceholderPage } from "./pages/Placeholder";
+import { ProfilePage } from "./pages/ProfilePage";
+import { RegisterPage } from "./pages/RegisterPage";
 
 const icon = "size-6";
 
-// M1: layout + navigation skeleton. Route protection is added in M2,
-// and each placeholder is replaced by the real page in its milestone.
+// Placeholders are replaced by the real pages in their milestones.
 const appRoutes: RouteObject[] = [
   {
     index: true,
@@ -38,24 +41,31 @@ const appRoutes: RouteObject[] = [
     path: "impact",
     element: <PlaceholderPage title="Impact" description="Food and money you've saved." milestone="M5" icon={<ChartColumn className={icon} />} />,
   },
-  {
-    path: "profile",
-    element: <PlaceholderPage title="Profile & settings" description="Your name, time zone and currency." milestone="M6" icon={<UserRound className={icon} />} />,
-  },
+  { path: "profile", element: <ProfilePage /> },
   ...(import.meta.env.DEV ? [{ path: "design", element: <DesignPreviewPage /> }] : []),
   { path: "*", element: <NotFoundPage /> },
 ];
 
 const router = createBrowserRouter([
-  { path: "/login", element: <AuthPlaceholderPage mode="login" /> },
-  { path: "/register", element: <AuthPlaceholderPage mode="register" /> },
-  { path: "/", element: <AppShell />, children: appRoutes },
+  {
+    element: <PublicOnlyRoute />,
+    children: [
+      { path: "/login", element: <LoginPage /> },
+      { path: "/register", element: <RegisterPage /> },
+    ],
+  },
+  {
+    element: <ProtectedRoute />,
+    children: [{ path: "/", element: <AppShell />, children: appRoutes }],
+  },
 ]);
 
 export function App() {
   return (
     <ToastProvider>
-      <RouterProvider router={router} />
+      <AuthProvider>
+        <RouterProvider router={router} />
+      </AuthProvider>
     </ToastProvider>
   );
 }
