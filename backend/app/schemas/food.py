@@ -7,13 +7,14 @@ Status changes go through the dedicated consume / waste endpoints.
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.models.food import DateType, FoodCategory, FoodUnit
+from app.models.food import DateType, DisplayStatus, FoodCategory, FoodUnit
+from app.services.priority_service import PriorityLevel, RankedFood
 
 NAME_MAX_LENGTH = 120
 MAX_QUANTITY = 100_000
@@ -105,3 +106,53 @@ class FoodUpdate(_FoodInput):
     def changes(self) -> dict[str, Any]:
         """Only the fields the client actually sent (explicit nulls included)."""
         return self.model_dump(include=self.model_fields_set)
+
+
+# --- Responses -------------------------------------------------------------------
+
+
+class FoodOut(BaseModel):
+    """A food item plus its priority assessment, as returned by the API.
+
+    ``status`` here is the display status: active, expired, consumed or wasted.
+    Money is calculated with Decimal in Python and sent as a JSON number.
+    """
+
+    id: str
+    name: str
+    category: FoodCategory
+    quantity: float
+    unit: FoodUnit
+    purchase_date: date | None
+    expiration_date: date | None
+    date_type: DateType
+    price: float | None
+    barcode: str | None
+    image_url: str | None
+    status: DisplayStatus
+    days_remaining: int | None
+    priority: PriorityLevel | None
+    reason: str
+    caution: str | None
+    consumed_at: datetime | None
+    wasted_at: datetime | None
+    created_at: datetime
+    updated_at: datetime
+
+    @classmethod
+    def from_ranked(cls, item: RankedFood) -> FoodOut:
+        food, a = item.food, item.assessment
+        return cls(
+            **food.model_dump(exclude={"price", "status"}),
+            price=float(food.price) if food.price is not None else None,
+            status=a.status,
+            days_remaining=a.days_remaining,
+            priority=a.priority,
+            reason=a.reason,
+            caution=a.caution,
+        )
+
+
+class FoodListOut(BaseModel):
+    items: list[FoodOut]
+    total: int

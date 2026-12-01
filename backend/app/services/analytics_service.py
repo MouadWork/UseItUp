@@ -175,3 +175,21 @@ def build_daily_timeline(
         )
         for day, b in buckets.items()
     ]
+
+
+@dataclass(frozen=True)
+class PeriodTotals:
+    consumed_count: int
+    wasted_count: int
+    saved_value: Decimal
+    wasted_value: Decimal
+
+
+def total_timeline(timeline: Iterable[DailyImpact]) -> PeriodTotals:
+    days = list(timeline)
+    return PeriodTotals(
+        consumed_count=sum(d.consumed_count for d in days),
+        wasted_count=sum(d.wasted_count for d in days),
+        saved_value=sum((d.saved_value for d in days), ZERO),
+        wasted_value=sum((d.wasted_value for d in days), ZERO),
+    )
