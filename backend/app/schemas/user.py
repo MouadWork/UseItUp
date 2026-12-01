@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from dataclasses import asdict
+from datetime import datetime
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.utils.currency import is_supported_currency
+from app.models.user import UserProfile
+from app.utils.currency import get_currency, is_supported_currency
 from app.utils.dates import is_valid_timezone
 
 
@@ -44,3 +47,39 @@ class ProfileUpdate(BaseModel):
             if getattr(self, field) is None:
                 raise ValueError(f"'{field}' cannot be empty.")
         return self
+
+
+# --- Responses -------------------------------------------------------------------
+
+CURRENCY_CHANGE_NOTE = (
+    "Changing currency does not convert existing prices. "
+    "Amounts you already entered are simply shown in the new currency."
+)
+
+
+class CurrencyOut(BaseModel):
+    code: str
+    name: str
+    symbol: str
+    decimals: int
+
+
+class ProfileOut(BaseModel):
+    uid: str
+    email: str | None
+    display_name: str | None
+    timezone: str
+    currency: CurrencyOut
+    currency_note: str = CURRENCY_CHANGE_NOTE
+    created_at: datetime
+
+    @classmethod
+    def from_profile(cls, profile: UserProfile) -> ProfileOut:
+        return cls(
+            uid=profile.uid,
+            email=profile.email,
+            display_name=profile.display_name,
+            timezone=profile.timezone,
+            currency=CurrencyOut(**asdict(get_currency(profile.currency))),
+            created_at=profile.created_at,
+        )
