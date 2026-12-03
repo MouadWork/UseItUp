@@ -1,4 +1,4 @@
-import { Bell, ChartColumn, House, PackagePlus, PencilLine, Refrigerator } from "lucide-react";
+import { Bell, ChartColumn, House } from "lucide-react";
 import { createBrowserRouter, type RouteObject } from "react-router";
 import { RouterProvider } from "react-router/dom";
 
@@ -6,7 +6,10 @@ import { AuthProvider } from "./auth/AuthProvider";
 import { ProtectedRoute, PublicOnlyRoute } from "./auth/RouteGuards";
 import { AppShell } from "./components/layout/AppShell";
 import { ToastProvider } from "./components/ui/Toast";
+import { AddFoodPage } from "./pages/AddFoodPage";
 import { DesignPreviewPage } from "./pages/DesignPreviewPage";
+import { EditFoodPage } from "./pages/EditFoodPage";
+import { InventoryPage } from "./pages/InventoryPage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { PlaceholderPage } from "./pages/Placeholder";
@@ -21,18 +24,9 @@ const appRoutes: RouteObject[] = [
     index: true,
     element: <PlaceholderPage title="Dashboard" description="What to eat first, at a glance." milestone="M4" icon={<House className={icon} />} />,
   },
-  {
-    path: "inventory",
-    element: <PlaceholderPage title="My inventory" description="Everything in your fridge and pantry." milestone="M3" icon={<Refrigerator className={icon} />} />,
-  },
-  {
-    path: "inventory/new",
-    element: <PlaceholderPage title="Add food" description="Add a product manually or scan its barcode." milestone="M3" icon={<PackagePlus className={icon} />} />,
-  },
-  {
-    path: "inventory/:foodId",
-    element: <PlaceholderPage title="Edit food" description="Update details, or mark it as consumed or wasted." milestone="M3" icon={<PencilLine className={icon} />} />,
-  },
+  { path: "inventory", element: <InventoryPage /> },
+  { path: "inventory/new", element: <AddFoodPage /> },
+  { path: "inventory/:foodId", element: <EditFoodPage /> },
   {
     path: "notifications",
     element: <PlaceholderPage title="Notifications" description="Reminders for food that expires soon." milestone="M4" icon={<Bell className={icon} />} />,

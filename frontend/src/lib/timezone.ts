@@ -22,6 +22,21 @@ export function getBrowserTimeZone(): string | null {
   }
 }
 
+/**
+ * Today's calendar date ("YYYY-MM-DD") in the given IANA zone.
+ * Used only as a form default (e.g. purchase date); the backend decides
+ * days remaining and priorities with its own clock.
+ */
+export function todayInZone(timeZone: string, now: Date = new Date()): string {
+  const format = (zone?: string) =>
+    new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  try {
+    return format(timeZone);
+  } catch {
+    return format(undefined);
+  }
+}
+
 /** All IANA zones the browser knows, for the Settings picker. */
 export function listTimeZones(): string[] {
   try {
