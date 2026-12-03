@@ -17,8 +17,12 @@ export const FOOD_UNITS = ["piece", "g", "kg", "ml", "l", "pack"] as const;
 export type FoodUnit = (typeof FOOD_UNITS)[number];
 
 export type DateType = "use_by" | "best_before";
-export type DisplayStatus = "active" | "expired" | "consumed" | "wasted";
-export type PriorityLevel = "expired" | "critical" | "high" | "normal" | "low" | "unknown";
+
+export const DISPLAY_STATUSES = ["active", "expired", "consumed", "wasted"] as const;
+export type DisplayStatus = (typeof DISPLAY_STATUSES)[number];
+
+export const PRIORITY_LEVELS = ["expired", "critical", "high", "normal", "low", "unknown"] as const;
+export type PriorityLevel = (typeof PRIORITY_LEVELS)[number];
 export type NotificationKind = "today" | "tomorrow" | "soon";
 export type ImpactPeriod = "week" | "month";
 
