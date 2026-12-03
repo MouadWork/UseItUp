@@ -182,11 +182,11 @@ function TimelineTable({ data, currency }: { data: Impact; currency: Currency })
 function ImpactSkeleton() {
   return (
     <div className="space-y-6" aria-busy="true">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr]">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr]">
         <Skeleton className="h-64 rounded-3xl sm:col-span-2 lg:col-span-1 lg:row-span-2 lg:h-auto" />
         {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-40 rounded-2xl" />)}
       </div>
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Skeleton className="h-80 rounded-2xl" />
         <Skeleton className="h-80 rounded-2xl" />
       </div>
@@ -306,7 +306,7 @@ export function ImpactPage() {
           <Card className="p-5 sm:p-6">
             <h2 className="font-bold tracking-tight">All-time outcome</h2>
             <p className="text-sm text-muted">Everything you've finished so far.</p>
-            <div className="mt-6 grid items-center gap-6 sm:grid-cols-[13rem_1fr] lg:grid-cols-1 xl:grid-cols-[13rem_1fr]">
+            <div className="mt-6 grid grid-cols-1 items-center gap-6 sm:grid-cols-[13rem_1fr] lg:grid-cols-1 xl:grid-cols-[13rem_1fr]">
               <OutcomeDonut summary={s} />
               <dl className="grid grid-cols-2 gap-3">
                 <div className="rounded-xl bg-brand-50/70 p-3 ring-1 ring-inset ring-brand-100">

@@ -61,7 +61,7 @@ export function DashboardHero({ data, currency }: { data: DashboardSummary; curr
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(40rem_24rem_at_0%_0%,rgb(70_198_127/0.45),transparent_60%),radial-gradient(30rem_20rem_at_100%_100%,rgb(5_40_23/0.55),transparent_60%)]"
       />
       <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 size-64 rounded-full border border-white/10" />
-      <div className="relative grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
+      <div className="relative grid grid-cols-1 gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
         <div>
           <p className="text-sm font-semibold text-brand-100/90">{formatLongDate(data.today)}</p>
           <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">
@@ -296,7 +296,7 @@ export function GettingStarted() {
   return (
     <Card className="p-6 sm:p-8">
       <h2 className="text-lg font-extrabold tracking-tight">Get started in three steps</h2>
-      <ol className="mt-5 grid gap-4 md:grid-cols-3">
+      <ol className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
         {STEPS.map(({ icon: Icon, title, text }, i) => (
           <li key={title} className="rounded-2xl bg-slate-50 p-4 ring-1 ring-inset ring-line/70">
             <div className="flex items-center gap-3">

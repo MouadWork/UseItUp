@@ -51,7 +51,7 @@ export function AddFoodPage() {
       </Link>
       <PageHeader title="Add food" description="Add what you bought. Only the name is required." />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <FoodForm
           key={formKey}
           initialValues={initialValues}
