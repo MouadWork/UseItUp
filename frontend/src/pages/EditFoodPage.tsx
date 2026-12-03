@@ -17,6 +17,7 @@ import { useUnsavedChangesPrompt } from "../hooks/useUnsavedChangesPrompt";
 import { formatDateTime, formatMoney, formatQuantity } from "../lib/format";
 import { CATEGORY_LABELS } from "../lib/labels";
 import { api } from "../lib/endpoints";
+import { useNotifications } from "../notifications/NotificationsProvider";
 import type { Currency, Food } from "../types/api";
 
 function StatusPanel({ food, currency, onAction }: { food: Food; currency: Currency; onAction: (a: FoodAction, f: Food) => void }) {
@@ -93,6 +94,7 @@ export function EditFoodPage() {
   const { profile } = useAuth();
   const navigate = useNavigate();
   const toast = useToast();
+  const notifications = useNotifications();
   const food = useApi((signal) => api.getFood(foodId, { signal }), [foodId]);
   const [dirty, setDirty] = useState(false);
   const prompt = useUnsavedChangesPrompt(dirty);
@@ -162,6 +164,7 @@ export function EditFoodPage() {
     const updated = await api.updateFood(current.id, patch);
     food.setData(updated);
     setDirty(false);
+    if ("expiration_date" in patch) notifications.refresh(); // a new date can change reminders
     toast.success("Changes saved.");
   }
 
