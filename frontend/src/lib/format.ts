@@ -39,6 +39,11 @@ export function formatDate(iso: IsoDate | null | undefined, withYear = false): s
   }).format(calendarDate(iso));
 }
 
+/** "Thursday, 3 December" for a calendar date such as the backend's `today`. */
+export function formatLongDate(iso: IsoDate): string {
+  return new Intl.DateTimeFormat(LOCALE, { weekday: "long", day: "numeric", month: "long" }).format(calendarDate(iso));
+}
+
 export function formatDateTime(iso: IsoDateTime | null | undefined): string {
   if (!iso) return "—";
   return new Intl.DateTimeFormat(LOCALE, { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));

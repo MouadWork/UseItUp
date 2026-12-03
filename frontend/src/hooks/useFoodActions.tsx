@@ -9,6 +9,7 @@ import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { useToast } from "../components/ui/Toast";
 import { ApiError } from "../lib/api";
 import { api } from "../lib/endpoints";
+import { useNotifications } from "../notifications/NotificationsProvider";
 import type { Food } from "../types/api";
 
 export type FoodAction = "consume" | "waste" | "delete";
@@ -20,6 +21,7 @@ interface Options {
 
 export function useFoodActions({ onDone }: Options) {
   const toast = useToast();
+  const notifications = useNotifications();
   const [pending, setPending] = useState<{ action: FoodAction; food: Food } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -40,6 +42,7 @@ export function useFoodActions({ onDone }: Options) {
         toast.success(`Deleted “${food.name}”.`);
       }
       setPending(null);
+      notifications.refresh(); // reminders for this item may have been removed
       onDone(action, food, updated);
     } catch (error) {
       toast.error(error instanceof ApiError ? error.message : "Something went wrong. Please try again.");

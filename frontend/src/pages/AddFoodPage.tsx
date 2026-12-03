@@ -10,12 +10,14 @@ import { Card } from "../components/ui/Card";
 import { useToast } from "../components/ui/Toast";
 import { useUnsavedChangesPrompt } from "../hooks/useUnsavedChangesPrompt";
 import { api } from "../lib/endpoints";
+import { useNotifications } from "../notifications/NotificationsProvider";
 import { todayInZone } from "../lib/timezone";
 
 export function AddFoodPage() {
   const { profile } = useAuth();
   const navigate = useNavigate();
   const toast = useToast();
+  const notifications = useNotifications();
   const [formKey, setFormKey] = useState(0);
   const [dirty, setDirty] = useState(false);
   const prompt = useUnsavedChangesPrompt(dirty);
@@ -29,6 +31,7 @@ export function AddFoodPage() {
 
   async function handleSubmit(values: FoodFormValues, intent: SubmitIntent) {
     const food = await api.createFood(toCreatePayload(values));
+    notifications.refresh(); // a soon-expiring item creates a reminder
     if (intent === "save-another") {
       toast.success(`Added “${food.name}”. Ready for the next one.`);
       setDirty(false);

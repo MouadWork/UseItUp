@@ -5,6 +5,7 @@ import { NavLink, Outlet, useLocation } from "react-router";
 import { useAuth } from "../../auth/AuthProvider";
 import { cn } from "../../lib/cn";
 import { initials } from "../../lib/format";
+import { useNotifications } from "../../notifications/NotificationsProvider";
 import { Logo } from "../Logo";
 import { useToast } from "../ui/Toast";
 
@@ -30,11 +31,6 @@ const MOBILE_NAV: NavItem[] = [
   { to: "/impact", label: "Impact", icon: ChartColumn },
 ];
 
-interface AppShellProps {
-  /** Unread reminders (wired to the API in M4). */
-  unreadCount?: number;
-}
-
 function CountBadge({ count, className }: { count: number; className?: string }) {
   if (count <= 0) return null;
   return (
@@ -50,8 +46,9 @@ function CountBadge({ count, className }: { count: number; className?: string })
   );
 }
 
-export function AppShell({ unreadCount = 0 }: AppShellProps) {
+export function AppShell() {
   const location = useLocation();
+  const { unread: unreadCount } = useNotifications();
   const { profile, user, signOut } = useAuth();
   const toast = useToast();
   const [signingOut, setSigningOut] = useState(false);
