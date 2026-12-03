@@ -1,15 +1,16 @@
-import { CalendarDays, Info, Package, ReceiptText, Save } from "lucide-react";
+import { CalendarDays, ImageOff, Info, Package, ReceiptText, Save } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { ApiError } from "../../lib/api";
 import { cn } from "../../lib/cn";
 import { CATEGORY_LABELS, DATE_TYPE_LABELS, UNIT_LABELS } from "../../lib/labels";
-import { FOOD_CATEGORIES, FOOD_UNITS, type Currency, type DateType, type FoodCategory } from "../../types/api";
+import { FOOD_CATEGORIES, FOOD_UNITS, type Currency, type DateType, type FoodCategory, type ProductLookup } from "../../types/api";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { FieldShell, InputField, SelectField } from "../ui/Field";
 import { SegmentedControl } from "../ui/SegmentedControl";
 import { Alert } from "../ui/States";
+import { BarcodeLookup } from "./BarcodeLookup";
 import { CATEGORY_VISUALS } from "./CategoryIcon";
 import { LIMITS, sameValues, validateFoodValues, type FoodFormErrors, type FoodFormValues } from "./foodFormModel";
 
@@ -26,10 +27,12 @@ interface FoodFormProps {
   onSubmit: (values: FoodFormValues, intent: SubmitIntent) => Promise<void>;
   onDirtyChange?: (dirty: boolean) => void;
   secondaryAction?: ReactNode;
+  /** Show barcode scan / Open Food Facts lookup (Add page). */
+  barcodeLookup?: boolean;
 }
 
 const FIELD_KEYS = new Set<keyof FoodFormValues>([
-  "name", "category", "quantity", "unit", "purchase_date", "expiration_date", "date_type", "price", "barcode",
+  "name", "category", "quantity", "unit", "purchase_date", "expiration_date", "date_type", "price", "barcode", "image_url",
 ]);
 
 function FormSection({ icon, title, description, children }: { icon: ReactNode; title: string; description?: string; children: ReactNode }) {
@@ -56,19 +59,49 @@ export function FoodForm({
   onSubmit,
   onDirtyChange,
   secondaryAction,
+  barcodeLookup,
 }: FoodFormProps) {
   const [values, setValues] = useState<FoodFormValues>(initialValues);
   const [errors, setErrors] = useState<FoodFormErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState<SubmitIntent | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  const valuesRef = useRef(values);
+  valuesRef.current = values;
+  // Fields the user changed by hand: a barcode lookup never overwrites these.
+  const touched = useRef(new Set<keyof FoodFormValues>());
   const dirty = !sameValues(initialValues, values);
 
   useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
 
   function set<K extends keyof FoodFormValues>(key: K, value: FoodFormValues[K]) {
+    touched.current.add(key);
     setValues((v) => ({ ...v, [key]: value }));
     if (errors[key]) setErrors((e) => ({ ...e, [key]: undefined }));
+  }
+
+  /** Prefill from Open Food Facts without overwriting anything the user entered. */
+  function applyProduct(product: ProductLookup): string[] {
+    const current = valuesRef.current;
+    const patch: Partial<FoodFormValues> = {};
+    const filled: string[] = [];
+    if (product.name && !touched.current.has("name") && !current.name.trim()) {
+      patch.name = product.name;
+      filled.push("name");
+    }
+    if (product.category && !touched.current.has("category") && current.category === "other") {
+      patch.category = product.category;
+      filled.push("category");
+    }
+    if (product.image_url && !touched.current.has("image_url") && !current.image_url) {
+      patch.image_url = product.image_url;
+      filled.push("photo");
+    }
+    if (Object.keys(patch).length > 0) {
+      setValues((v) => ({ ...v, ...patch }));
+      setErrors((e) => ({ ...e, name: patch.name ? undefined : e.name }));
+    }
+    return filled;
   }
 
   function focusFirstError(found: FoodFormErrors) {
@@ -113,6 +146,14 @@ export function FoodForm({
       {formError && <Alert tone="error">{formError}</Alert>}
 
       <FormSection icon={<Package className="size-4" aria-hidden />} title="Product" description="What is it, and how much do you have?">
+        {barcodeLookup && (
+          <BarcodeLookup
+            barcode={values.barcode}
+            error={errors.barcode}
+            onBarcodeChange={(v) => set("barcode", v)}
+            onProduct={applyProduct}
+          />
+        )}
         <InputField
           label="Product name"
           name="name"
@@ -125,6 +166,21 @@ export function FoodForm({
           error={errors.name}
           required
         />
+
+        {values.image_url && (
+          <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-2.5 ring-1 ring-inset ring-line" data-testid="product-photo">
+            <img
+              src={values.image_url}
+              alt=""
+              referrerPolicy="no-referrer"
+              className="size-12 shrink-0 rounded-lg bg-white object-contain ring-1 ring-line"
+            />
+            <p className="flex-1 text-sm text-ink-soft">Product photo from Open Food Facts</p>
+            <Button size="sm" variant="ghost" icon={ImageOff} onClick={() => set("image_url", "")}>
+              Remove
+            </Button>
+          </div>
+        )}
 
         <FieldShell label="Category" error={errors.category}>
           {() => (
@@ -210,7 +266,11 @@ export function FoodForm({
         </div>
       </FormSection>
 
-      <FormSection icon={<ReceiptText className="size-4" aria-hidden />} title="Price & barcode" description="Optional details.">
+      <FormSection
+        icon={<ReceiptText className="size-4" aria-hidden />}
+        title={barcodeLookup ? "Price" : "Price & barcode"}
+        description="Optional details."
+      >
         <div className="grid gap-4 sm:grid-cols-2">
           <InputField
             label={`Price (${currency.code})`}
@@ -223,15 +283,17 @@ export function FoodForm({
             hint="Used only to estimate the money you save."
             error={errors.price}
           />
-          <InputField
-            label="Barcode"
-            name="barcode"
-            inputMode="numeric"
-            value={values.barcode}
-            onChange={(e) => set("barcode", e.target.value)}
-            placeholder="e.g. 3017620422003"
-            error={errors.barcode}
-          />
+          {!barcodeLookup && (
+            <InputField
+              label="Barcode"
+              name="barcode"
+              inputMode="numeric"
+              value={values.barcode}
+              onChange={(e) => set("barcode", e.target.value)}
+              placeholder="e.g. 3017620422003"
+              error={errors.barcode}
+            />
+          )}
         </div>
         <p className="flex items-start gap-2 text-xs text-muted">
           <Info className="mt-px size-3.5 shrink-0" aria-hidden />
