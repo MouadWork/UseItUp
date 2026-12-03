@@ -91,13 +91,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     api
       .me({ signal: controller.signal })
       .then((p) => {
-        if (!controller.signal.aborted) setProfileState(p);
+        if (controller.signal.aborted) return;
+        setProfileState(p);
+        // Repair: if sign-up was interrupted (e.g. a reload) before the name was
+        // saved to the backend profile, copy it from the Firebase account once.
+        const firebaseName = auth.currentUser?.displayName?.trim();
+        if (!p.display_name && firebaseName) {
+          api
+            .updateMe({ display_name: firebaseName.slice(0, 80) })
+            .then((fixed) => setProfileState((current) => (current?.uid === fixed.uid ? fixed : current)))
+            .catch(() => {
+              // Not critical: the user can still set a name in Profile & settings.
+            });
+        }
       })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) setProfileError(asApiError(error));
       });
     return () => controller.abort();
-  }, [uid, profileUid, reloadNonce]);
+  }, [auth, uid, profileUid, reloadNonce]);
 
   const signIn = useCallback(
     async (email: string, password: string) => {

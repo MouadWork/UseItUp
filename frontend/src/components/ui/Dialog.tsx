@@ -11,14 +11,20 @@ interface DialogProps {
   children?: ReactNode;
   footer?: ReactNode;
   className?: string;
+  /** When false, Escape / backdrop / X do nothing (e.g. while an action is running). */
+  dismissible?: boolean;
 }
 
 /**
  * Accessible modal built on the native <dialog> element (focus trapping,
- * Escape to close and the backdrop come from the browser).
+ * Escape and the backdrop come from the browser).
  * Appears as a bottom sheet on phones and a centred card on larger screens.
+ *
+ * The native dialog is closed *synchronously* when dismissed. Waiting for React
+ * to re-render left it modal for a moment, during which the rest of the page
+ * could not receive focus and keystrokes were lost.
  */
-export function Dialog({ open, onClose, title, description, children, footer, className }: DialogProps) {
+export function Dialog({ open, onClose, title, description, children, footer, className, dismissible = true }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -28,16 +34,29 @@ export function Dialog({ open, onClose, title, description, children, footer, cl
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
+  // Never leave a modal dialog behind if this component unmounts while open.
+  useEffect(() => {
+    const dialog = ref.current;
+    return () => {
+      if (dialog?.open) dialog.close();
+    };
+  }, []);
+
+  function dismiss() {
+    if (!dismissible) return;
+    if (ref.current?.open) ref.current.close();
+    onClose();
+  }
+
   return (
     <dialog
       ref={ref}
-      onClose={onClose}
       onCancel={(event) => {
-        event.preventDefault();
-        onClose();
+        event.preventDefault(); // Escape: handled by dismiss()
+        dismiss();
       }}
       onClick={(event) => {
-        if (event.target === ref.current) onClose(); // click on backdrop
+        if (event.target === ref.current) dismiss(); // click on backdrop
       }}
       className={cn(
         "m-0 mt-auto w-full max-w-none rounded-t-3xl bg-surface p-0 text-ink shadow-lift",
@@ -54,8 +73,9 @@ export function Dialog({ open, onClose, title, description, children, footer, cl
           </div>
           <button
             type="button"
-            onClick={onClose}
-            className="-m-1.5 rounded-lg p-1.5 text-muted hover:bg-slate-100 hover:text-ink"
+            onClick={dismiss}
+            disabled={!dismissible}
+            className="-m-1.5 rounded-lg p-1.5 text-muted hover:bg-slate-100 hover:text-ink disabled:opacity-40"
             aria-label="Close"
           >
             <X className="size-5" aria-hidden />
