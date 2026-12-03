@@ -29,14 +29,21 @@ export function ConfirmDialog({
   return (
     <Dialog
       open={open}
-      onClose={() => {
-        if (!busy) onCancel();
-      }}
+      onClose={onCancel}
+      dismissible={!busy}
       title={title}
       description={description}
       footer={
         <>
-          <Button variant="ghost" onClick={onCancel} disabled={busy}>
+          <Button
+            variant="ghost"
+            disabled={busy}
+            onClick={(event) => {
+              // Close the native dialog right away so the page is usable immediately.
+              event.currentTarget.closest("dialog")?.close();
+              onCancel();
+            }}
+          >
             Cancel
           </Button>
           <Button variant={tone} onClick={onConfirm} loading={busy}>
