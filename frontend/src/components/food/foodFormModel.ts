@@ -17,6 +17,8 @@ export interface FoodFormValues {
   date_type: DateType;
   price: string;
   barcode: string;
+  /** Product photo URL (from Open Food Facts); "" when none. */
+  image_url: string;
 }
 
 export type FoodFormErrors = Partial<Record<keyof FoodFormValues, string>>;
@@ -37,6 +39,7 @@ export function emptyFoodValues(purchaseDate: string): FoodFormValues {
     date_type: "use_by",
     price: "",
     barcode: "",
+    image_url: "",
   };
 }
 
@@ -51,6 +54,7 @@ export function foodToValues(food: Food): FoodFormValues {
     date_type: food.date_type,
     price: food.price === null ? "" : String(food.price),
     barcode: food.barcode ?? "",
+    image_url: food.image_url ?? "",
   };
 }
 
@@ -93,6 +97,7 @@ function normalized(v: FoodFormValues) {
     // Sent as a string so the backend's Decimal keeps exact cents.
     price: price ? price : null,
     barcode: v.barcode.trim() || null,
+    image_url: v.image_url.trim() || null,
   };
 }
 

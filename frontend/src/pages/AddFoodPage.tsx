@@ -59,6 +59,7 @@ export function AddFoodPage() {
           submitLabel="Save item"
           allowAddAnother
           autoFocusName
+          barcodeLookup
           onSubmit={handleSubmit}
           onDirtyChange={onDirtyChange}
         />
