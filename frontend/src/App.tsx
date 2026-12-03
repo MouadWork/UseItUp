@@ -1,4 +1,3 @@
-import { ChartColumn } from "lucide-react";
 import { createBrowserRouter, type RouteObject } from "react-router";
 import { RouterProvider } from "react-router/dom";
 
@@ -15,13 +14,9 @@ import { EditFoodPage } from "./pages/EditFoodPage";
 import { InventoryPage } from "./pages/InventoryPage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
-import { PlaceholderPage } from "./pages/Placeholder";
 import { ProfilePage } from "./pages/ProfilePage";
 import { RegisterPage } from "./pages/RegisterPage";
 
-const icon = "size-6";
-
-// Placeholders are replaced by the real pages in their milestones.
 const appRoutes: RouteObject[] = [
   { index: true, element: <DashboardPage /> },
   { path: "inventory", element: <InventoryPage /> },
@@ -29,8 +24,9 @@ const appRoutes: RouteObject[] = [
   { path: "inventory/:foodId", element: <EditFoodPage /> },
   { path: "notifications", element: <NotificationsPage /> },
   {
+    // Loaded on demand so the chart library (Recharts) isn't in the main bundle.
     path: "impact",
-    element: <PlaceholderPage title="Impact" description="Food and money you've saved." milestone="M5" icon={<ChartColumn className={icon} />} />,
+    lazy: async () => ({ Component: (await import("./pages/ImpactPage")).ImpactPage }),
   },
   { path: "profile", element: <ProfilePage /> },
   ...(import.meta.env.DEV ? [{ path: "design", element: <DesignPreviewPage /> }] : []),
