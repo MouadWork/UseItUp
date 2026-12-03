@@ -124,7 +124,7 @@ export function EditFoodPage() {
     return (
       <>
         {back}
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]" aria-busy="true">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]" aria-busy="true">
           <Skeleton className="h-[32rem] rounded-2xl" />
           <Skeleton className="order-first h-72 rounded-2xl lg:order-none" />
         </div>
@@ -171,7 +171,7 @@ export function EditFoodPage() {
   return (
     <>
       {back}
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="lg:order-2">
           <StatusPanel food={current} currency={profile.currency} onAction={actions.request} />
         </div>

@@ -73,7 +73,7 @@ export function DashboardPage() {
             onAction={actions.request}
           />
 
-          <div className="grid items-start gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
             <FoodRowList
               title="Coming up this week"
               description="Next in line after your Eat First list."

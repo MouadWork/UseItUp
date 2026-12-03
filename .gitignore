@@ -6,6 +6,14 @@ serviceAccountKey*.json
 *-firebase-adminsdk-*.json
 *.pem
 *.key
+*.crt
+*.p12
+*.pfx
+
+# --- E2E tests: generated files and screenshots ---
+frontend/e2e/.tmp/
+frontend/e2e/artifacts/
+*.y4m
 
 # --- Python ---
 __pycache__/

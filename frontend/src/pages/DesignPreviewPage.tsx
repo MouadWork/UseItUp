@@ -34,7 +34,7 @@ export function DesignPreviewPage() {
         description="Sample components for reviewing the look and feel. Nothing on this page is user data."
       />
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card className="p-5 sm:p-6">
           <SectionHeader title="Backend connection" description="Live call to GET /api/health through the Vite proxy." />
           <div className="mt-4">
@@ -75,7 +75,7 @@ export function DesignPreviewPage() {
 
         <Card className="p-5 sm:p-6">
           <SectionHeader title="Form fields" />
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <InputField label="Product name" placeholder="e.g. Greek yogurt" required />
             <SelectField label="Category" options={[{ value: "dairy", label: "Dairy" }, { value: "other", label: "Other" }]} />
             <InputField label="Price" hint="Optional. Used for savings estimates." inputMode="decimal" />

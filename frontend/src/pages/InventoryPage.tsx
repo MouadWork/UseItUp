@@ -189,7 +189,7 @@ export function InventoryPage() {
           )}
 
           {list.loading && !list.data ? (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
               {Array.from({ length: 6 }, (_, i) => <CardSkeleton key={i} />)}
             </div>
           ) : list.error && !list.data ? (
@@ -215,10 +215,10 @@ export function InventoryPage() {
               )}
             </Card>
           ) : list.data ? (
-            <ul className={cn("grid gap-4 transition-opacity sm:grid-cols-2 xl:grid-cols-3", list.loading && "opacity-60")}>
+            <ul className={cn("grid grid-cols-1 gap-4 transition-opacity sm:grid-cols-2 xl:grid-cols-3", list.loading && "opacity-60")}>
               {list.data.items.map((food) => (
-                <li key={food.id} className="flex">
-                  <div className="flex w-full flex-col [&>article]:flex-1">
+                <li key={food.id} className="flex min-w-0">
+                  <div className="flex w-full min-w-0 flex-col [&>article]:flex-1">
                     <FoodCard food={food} currency={profile.currency} onAction={actions.request} highlight={food.id === highlight} />
                   </div>
                 </li>
