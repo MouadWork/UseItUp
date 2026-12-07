@@ -22,12 +22,13 @@ UseItUp is a food-waste prevention web app built for **GenHacks 2026**. It keeps
 8. [Firebase setup](#firebase-setup)
 9. [Environment variables](#environment-variables)
 10. [Running the app](#running-the-app)
-11. [Testing](#testing)
-12. [Security](#security)
-13. [API reference](#api-reference)
-14. [Demo walkthrough](#demo-walkthrough)
-15. [Screenshots](#screenshots)
-16. [Limitations and future improvements](#limitations-and-future-improvements)
+11. [Deployment (Vercel + Render)](#deployment-vercel--render)
+12. [Testing](#testing)
+13. [Security](#security)
+14. [API reference](#api-reference)
+15. [Demo walkthrough](#demo-walkthrough)
+16. [Screenshots](#screenshots)
+17. [Limitations and future improvements](#limitations-and-future-improvements)
 
 ---
 
@@ -247,6 +248,70 @@ npm run dev:https
 ```
 
 Vite serves `https://<your-computer's-IP>:5173` with a self-signed certificate. Open the **Network** address it prints on your phone, accept the certificate warning (expected in development), sign in, then go to **Add food → Scan**. API calls still go through the proxy to the backend on your computer.
+
+## Deployment (Vercel + Render)
+
+The frontend is a static site on **Vercel**. The FastAPI backend runs on **Render**. Both use your existing Firebase project.
+
+```
+Browser ──HTTPS──► Vercel (React build)
+   └──HTTPS + Firebase ID token──► Render (FastAPI) ──► Firestore / Firebase Auth, Open Food Facts
+```
+
+The frontend calls the backend **directly** (`VITE_API_BASE_URL`). The backend only accepts browser requests from the origins listed in `CORS_ORIGINS`. Deploy the backend first, because the frontend needs its URL.
+
+### 1. Backend on Render
+
+New → **Web Service** → connect the GitHub repository, then set:
+
+| Setting | Value |
+|---|---|
+| Root Directory | `backend` |
+| Runtime | Python |
+| Build Command | `pip install -r requirements.txt` |
+| Start Command | `uvicorn app.main:app --host 0.0.0.0 --port $PORT` |
+| Health Check Path | `/api/health` |
+| Instance type | Free |
+
+**Environment variables**
+
+| Key | Value |
+|---|---|
+| `PYTHON_VERSION` | `3.13.2` |
+| `ENVIRONMENT` | `production` |
+| `FIREBASE_PROJECT_ID` | `your-project-id` |
+| `FIREBASE_CREDENTIALS_PATH` | `/etc/secrets/serviceAccountKey.json` |
+| `CORS_ORIGINS` | `https://<your-vercel-project>.vercel.app` (fill in after step 2) |
+
+**Secret file:** Environment → Secret Files → add a file named `serviceAccountKey.json` and paste the contents of your service-account key. Render mounts it at `/etc/secrets/serviceAccountKey.json`. It's never stored in GitHub.
+
+When it's live, `https://<your-render-service>.onrender.com/api/health` returns `{"status":"ok"}`.
+
+### 2. Frontend on Vercel
+
+Add New → **Project** → import the GitHub repository and set **Root Directory** to `frontend`. Build settings come from [`frontend/vercel.json`](frontend/vercel.json):
+- Vite build into `dist`.
+- Every route is rewritten to `index.html`, so links like `/inventory/abc` survive a refresh.
+- Long-term caching for hashed assets.
+- Security headers, including `Permissions-Policy` that allows the **camera** only on this site.
+
+**Environment variables** (Production): the six `VITE_FIREBASE_*` values from your Firebase Web App config, plus:
+
+| Key | Value |
+|---|---|
+| `VITE_API_BASE_URL` | `https://<your-render-service>.onrender.com` (no trailing slash) |
+
+`VITE_*` values are built into the JavaScript bundle. That's expected for the Firebase Web App config, which is public by design. Never put server secrets in `VITE_*` variables.
+
+### 3. Connect them
+
+1. On Render, set `CORS_ORIGINS` to your exact Vercel URL, e.g. `https://<your-vercel-project>.vercel.app`. Render redeploys automatically.
+2. In the Firebase Console → Authentication → Settings → **Authorized domains**, add `<your-vercel-project>.vercel.app`.
+
+### Notes
+
+- **Cold starts:** Render's free plan sleeps after about 15 minutes without traffic. The first request afterwards can take 30–60 seconds while it wakes. The app keeps showing its loading state, and offers Retry if a request fails. Before a demo, open `/api/health` once to wake it.
+- **Preview deployments:** Vercel preview URLs aren't in `CORS_ORIGINS`, so they can't call the API. Only the production domain can.
 
 ## Testing
 
