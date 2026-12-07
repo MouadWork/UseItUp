@@ -7,7 +7,7 @@ Interactive docs: http://127.0.0.1:8000/docs
 
 from __future__ import annotations
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
@@ -29,6 +29,17 @@ def create_app() -> FastAPI:
         allow_headers=["Authorization", "Content-Type"],
     )
     register_exception_handlers(app)
+
+    @app.middleware("http")
+    async def no_store_api_responses(request: Request, call_next):
+        # API responses contain private, per-user data. In production they pass
+        # through Firebase Hosting's CDN (the /api/** rewrite), so tell every
+        # cache explicitly never to store them.
+        response = await call_next(request)
+        if request.url.path.startswith("/api/"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
     for module in (meta, users, foods, dashboard, notifications, products):
         app.include_router(module.router)
     return app

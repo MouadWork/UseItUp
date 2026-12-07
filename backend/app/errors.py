@@ -13,6 +13,7 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from google.auth.exceptions import DefaultCredentialsError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.firebase import FirebaseNotConfigured
@@ -63,7 +64,9 @@ def error_response(
     body: dict[str, Any] = {"code": code, "message": message}
     if details:
         body["details"] = details
-    return JSONResponse({"error": body}, status_code=status_code, headers=headers)
+    # Errors are never cacheable either (this also covers 500s, which are
+    # produced outside the app's no-store middleware).
+    return JSONResponse({"error": body}, status_code=status_code, headers={"Cache-Control": "no-store", **(headers or {})})
 
 
 _HTTP_CODES = {401: "unauthorized", 403: "forbidden", 404: "not_found", 405: "method_not_allowed"}
@@ -92,6 +95,14 @@ def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(FirebaseNotConfigured)
     async def _firebase_missing(_: Request, exc: FirebaseNotConfigured) -> JSONResponse:
         logger.error("Firebase is not configured: %s", exc)
+        return error_response(
+            503, "firebase_not_configured", "The server is not connected to Firebase yet."
+        )
+
+    @app.exception_handler(DefaultCredentialsError)
+    async def _no_google_identity(_: Request, exc: DefaultCredentialsError) -> JSONResponse:
+        # Cloud Run's service identity (Application Default Credentials) is unavailable.
+        logger.error("Application Default Credentials unavailable: %s", exc)
         return error_response(
             503, "firebase_not_configured", "The server is not connected to Firebase yet."
         )

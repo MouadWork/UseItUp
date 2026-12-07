@@ -1,0 +1,23 @@
+# Files NOT uploaded by `gcloud run deploy --source backend`.
+# Secrets must never leave this computer.
+.env
+.env.*
+!.env.example
+serviceAccountKey*.json
+*-firebase-adminsdk-*.json
+*.pem
+*.key
+
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+tests/
+scripts/
+.git/
+.gitignore
+.gcloudignore

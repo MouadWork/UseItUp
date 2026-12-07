@@ -22,7 +22,8 @@ UseItUp is a food-waste prevention web app built for **GenHacks 2026**. It keeps
 8. [Firebase setup](#firebase-setup)
 9. [Environment variables](#environment-variables)
 10. [Running the app](#running-the-app)
-11. [Deployment (Vercel + Render)](#deployment-vercel--render)
+11. [Deployment (Firebase Hosting + Cloud Run)](#deployment-firebase-hosting--cloud-run)
+    - [Alternative: Vercel + Render (previous plan, kept as a fallback)](#deployment-vercel--render)
 12. [Testing](#testing)
 13. [Security](#security)
 14. [API reference](#api-reference)
@@ -130,7 +131,9 @@ UseItUp/
 │   │   ├── models/ schemas/     domain models and request/response schemas
 │   │   └── utils/               dates (time zones), currencies
 │   ├── scripts/                 Firebase smoke test, E2E cleanup and seeding helpers
-│   ├── tests/                   223 Pytest tests (no Firebase needed)
+│   ├── tests/                   237 Pytest tests (no Firebase needed)
+│   ├── Dockerfile               Cloud Run container (app/ + requirements only)
+│   ├── .dockerignore / .gcloudignore   keep .env and keys out of builds and uploads
 │   ├── requirements.txt / requirements-dev.txt
 │   └── .env.example
 ├── frontend/
@@ -143,7 +146,8 @@ UseItUp/
 │   │   └── pages/               one file per page (all lazy-loaded)
 │   ├── e2e/                     browser end-to-end suites + `npm run e2e` runner
 │   └── .env.example
-├── firestore.rules · firebase.json · .firebaserc
+├── firebase.json                Firestore rules + Hosting (SPA routing, /api/** → Cloud Run, headers)
+├── firestore.rules · .firebaserc
 └── README.md
 ```
 
@@ -249,7 +253,83 @@ npm run dev:https
 
 Vite serves `https://<your-computer's-IP>:5173` with a self-signed certificate. Open the **Network** address it prints on your phone, accept the certificate warning (expected in development), sign in, then go to **Add food → Scan**. API calls still go through the proxy to the backend on your computer.
 
+## Deployment (Firebase Hosting + Cloud Run)
+
+This is the recommended production setup. Everything runs in your existing Firebase / Google Cloud project.
+
+```
+Phone ──HTTPS──► Firebase Hosting  https://<PROJECT_ID>.web.app
+                   ├─ pages and /assets ──► the built React app (frontend/dist)
+                   └─ /api/** ──rewrite──► Cloud Run service "useitup-api" (europe-west1, FastAPI)
+                                             ├─ Firestore + ID-token verification via the
+                                             │  service's own identity (no key file in the cloud)
+                                             └─ Open Food Facts
+```
+
+- **Same origin:** the browser calls `/api/...` on the Hosting domain, exactly as in local development. `VITE_API_BASE_URL` stays **empty**, CORS isn't involved, and the camera works because the site is HTTPS.
+- **No service-account key in the cloud:** on Cloud Run, when `FIREBASE_CREDENTIALS_PATH` isn't set, the backend uses **Application Default Credentials**, the Cloud Run service's own identity (see `backend/app/firebase.py`). Give that identity only the **Cloud Datastore User** role.
+- **No caching of private data:** every `/api` response, including errors, carries `Cache-Control: no-store`, so Hosting's CDN never stores it.
+
+### Billing (read first)
+
+Cloud Run, and Hosting rewrites to Cloud Run, require the **Blaze (pay-as-you-go)** plan, which links a Google Cloud **billing account** (a payment card) to the project.
+- Blaze still includes the free monthly allowances (Cloud Run requests and CPU time, Cloud Build minutes, a little Artifact Registry storage, Hosting storage and transfer, Firestore quotas). Check Google's pricing pages for the current figures.
+- A demo-sized app normally costs **$0 to a few cents** a month, mostly container-image storage. Delete old images in Artifact Registry after a few deploys.
+- Create a **budget alert** (Cloud Console → Billing → Budgets & alerts, e.g. $5). A budget only **alerts**; it doesn't stop charges. The real cap is Cloud Run's `--max-instances`.
+
+### One-time setup
+
+1. Firebase Console → upgrade the project to **Blaze**, then create the budget alert.
+2. Install the [Google Cloud CLI](https://cloud.google.com/sdk/docs/install), then:
+   ```bash
+   gcloud auth login
+   gcloud config set project <PROJECT_ID>
+   gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com
+   # Least-privilege identity for the API (Firestore access only)
+   gcloud iam service-accounts create useitup-api --display-name "UseItUp API (Cloud Run)"
+   gcloud projects add-iam-policy-binding <PROJECT_ID> \
+     --member "serviceAccount:useitup-api@<PROJECT_ID>.iam.gserviceaccount.com" \
+     --role roles/datastore.user
+   ```
+3. Firebase CLI: `firebase login` with the project owner's account. `.firebaserc` already points at the project.
+
+### Deploy the backend (Cloud Run)
+
+```bash
+gcloud run deploy useitup-api --source backend --region europe-west1 \
+  --service-account useitup-api@<PROJECT_ID>.iam.gserviceaccount.com \
+  --allow-unauthenticated \
+  --min-instances 0 --max-instances 2 --concurrency 40 \
+  --cpu 1 --memory 512Mi --timeout 60 \
+  --set-env-vars "^;^ENVIRONMENT=production;FIREBASE_PROJECT_ID=<PROJECT_ID>;CORS_ORIGINS=https://<PROJECT_ID>.web.app,https://<PROJECT_ID>.firebaseapp.com"
+```
+
+- `--source backend` builds `backend/Dockerfile` with Cloud Build. `backend/.gcloudignore` makes sure `.env` and service-account keys are **never uploaded**, and the image only contains `requirements.txt` and `app/`.
+- `--allow-unauthenticated` is needed so Firebase Hosting can reach the service. Every data endpoint still requires a valid Firebase ID token.
+- **Cost protections:** `--min-instances 0` (nothing runs while idle), `--max-instances 2` (caps a traffic spike), small instances, a 60-second timeout.
+- Don't set `FIREBASE_CREDENTIALS_PATH` on Cloud Run.
+
+### Deploy the frontend (Firebase Hosting)
+
+```bash
+firebase deploy --only hosting
+```
+
+`firebase.json` builds the frontend first (`npm --prefix frontend run build`, using your local `frontend/.env` with `VITE_API_BASE_URL` **empty**), uploads `frontend/dist`, and routes:
+- `/api/**` → Cloud Run `useitup-api` in `europe-west1`.
+- Any path without a file extension → `index.html`, so deep links like `/inventory/abc` work. A missing file under `/assets/` returns a real 404.
+- Hashed assets are cached for a year. Security headers are applied, including `Permissions-Policy` that allows the camera on this site only.
+
+`<PROJECT_ID>.web.app` and `<PROJECT_ID>.firebaseapp.com` are Firebase Auth authorized domains by default. Check them under Authentication → Settings.
+
+### After deploying
+
+- `https://<PROJECT_ID>.web.app/api/health` → `{"status":"ok"}`
+- Browser suites against the live site: `E2E_BASE_URL=https://<PROJECT_ID>.web.app npm run e2e` (from `frontend/`; needs the local `.env` files for test-account cleanup).
+
 ## Deployment (Vercel + Render)
+
+> **Previous plan, kept as a fallback** until the Firebase Hosting + Cloud Run deployment is verified. Use one setup or the other, not both.
 
 The frontend is a static site on **Vercel**. The FastAPI backend runs on **Render**. Both use your existing Firebase project.
 
@@ -317,7 +397,7 @@ Add New → **Project** → import the GitHub repository and set **Root Director
 
 | What | Command | Needs Firebase? |
 |---|---|---|
-| Backend unit + API tests (223) | `cd backend && .venv\Scripts\python -m pytest` | No (in-memory fakes) |
+| Backend unit + API tests (237) | `cd backend && .venv\Scripts\python -m pytest` | No (in-memory fakes) |
 | Real Firebase smoke test (21 checks) | `cd backend && .venv\Scripts\python scripts\firebase_smoke_test.py` | Yes |
 | Frontend type check | `cd frontend && npm run typecheck` | No |
 | Production build | `cd frontend && npm run build` | No |
@@ -350,6 +430,8 @@ The E2E suites drive a real browser against the real backend, the Firebase proje
 - **Isolation:** data lives under `users/{uid}`, and the UID comes only from the verified token. Another user's IDs return 404 (no leak that they exist). This is covered by the API tests and both browser suites.
 - **Firestore rules:** all direct client access is denied. The smoke test confirms **403** for direct reads, even for a signed-in user's own data.
 - **Validation:** Pydantic rejects unknown fields, so clients can't set `status`, owner IDs or timestamps.
+- **No caching of private data:** every `/api` response, errors included, is sent with `Cache-Control: no-store`.
+- **Production credentials:** on Cloud Run the backend uses the service's own identity (Application Default Credentials). No service-account key file is deployed, and the container image only contains `requirements.txt` and `app/`.
 - **Secrets:** `.env`, service-account keys, `*.pem` / `*.key` / `*.crt` and the dev HTTPS certificate are all git-ignored.
 - **Dependencies:** no known vulnerabilities at the time of the final check (`npm audit` and `pip-audit`).
 

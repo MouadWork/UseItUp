@@ -1,0 +1,24 @@
+# Never send secrets or local files into a Docker build context.
+# (.dockerignore patterns only match at the top level unless prefixed with **/)
+**/.env
+**/.env.*
+!.env.example
+**/serviceAccountKey*.json
+**/*-firebase-adminsdk-*.json
+**/*.pem
+**/*.key
+
+**/.venv/
+**/venv/
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache/
+.coverage
+htmlcov/
+
+tests/
+scripts/
+.git/
+.gitignore
+.dockerignore
+.gcloudignore
